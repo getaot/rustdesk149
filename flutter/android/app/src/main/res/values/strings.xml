@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">RustDesk</string>
     <string name="accessibility_service_description">Allow other devices to control your phone using virtual touch, when RustDesk screen sharing is established</string>
+    <string name="click_screen_capture_service_description">Auto confirm screen capture permission dialog for RustDesk</string>
 </resources>

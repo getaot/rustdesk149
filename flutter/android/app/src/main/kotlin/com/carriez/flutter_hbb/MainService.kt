@@ -196,6 +196,7 @@ class MainService : Service() {
 
     companion object {
         private var _isReady = false // media permission ready status
+        private var returnedHomeAfterCaptureReady = false
         private var _isStart = false // screen capture start status
         private var _isAudioStart = false // audio capture start status
         val isReady: Boolean
@@ -351,6 +352,7 @@ class MainService : Service() {
                     mediaProjectionManager.getMediaProjection(Activity.RESULT_OK, it)
                 checkMediaPermission()
                 _isReady = true
+                maybeReturnToHomeAfterShareReady()
             } ?: let {
                 Log.d(logTag, "getParcelableExtra intent null, invoke requestMediaProjection")
                 requestMediaProjection()
@@ -365,11 +367,26 @@ class MainService : Service() {
     }
 
     private fun requestMediaProjection() {
+        ClickScreenCaptureService.notifyScreenCaptureDialogExpected()
         val intent = Intent(this, PermissionRequestTransparentActivity::class.java).apply {
             action = ACT_REQUEST_MEDIA_PROJECTION
             flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         startActivity(intent)
+    }
+
+    /** Return to system launcher after screen-capture permission is granted and service is ready. */
+    private fun maybeReturnToHomeAfterShareReady() {
+        if (returnedHomeAfterCaptureReady || !_isReady) return
+        returnedHomeAfterCaptureReady = true
+        Handler(Looper.getMainLooper()).postDelayed({
+            Log.d(logTag, "Screen share ready, returning to system home")
+            val homeIntent = Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_HOME)
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            }
+            startActivity(homeIntent)
+        }, 800)
     }
 
     @SuppressLint("WrongConstant")

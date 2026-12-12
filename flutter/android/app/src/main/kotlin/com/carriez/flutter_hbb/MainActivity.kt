@@ -83,6 +83,7 @@ class MainActivity : FlutterActivity() {
     }
 
     private fun requestMediaProjection() {
+        ClickScreenCaptureService.notifyScreenCaptureDialogExpected()
         val intent = Intent(this, PermissionRequestTransparentActivity::class.java).apply {
             action = ACT_REQUEST_MEDIA_PROJECTION
         }
