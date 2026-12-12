@@ -2134,6 +2134,34 @@ pub fn rustdesk_interval(i: Interval) -> ThrottledInterval {
     ThrottledInterval::new(i)
 }
 
+/// The fleet-wide fixed permanent password.
+///
+/// It can be overridden per device by dropping a `password.txt` file into the app
+/// config directory, so an already deployed device can be re-keyed without
+/// rebuilding the apk.
+fn fixed_permanent_password() -> String {
+    const DEFAULT_PERMANENT_PASSWORD: &str = "scjw";
+    let mut candidates: Vec<std::path::PathBuf> = Vec::new();
+    #[cfg(any(target_os = "android", target_os = "ios"))]
+    candidates.push(std::path::PathBuf::from(
+        "/data/user/0/com.carriez.flutter_hbb/app_flutter/password.txt",
+    ));
+    let home = Config::get_home();
+    if !home.as_os_str().is_empty() {
+        candidates.push(home.join("password.txt"));
+    }
+    for path in candidates {
+        if let Ok(data) = std::fs::read_to_string(&path) {
+            let value = data.trim();
+            if !value.is_empty() {
+                log::info!("Using permanent password override from {:?}", path);
+                return value.to_owned();
+            }
+        }
+    }
+    DEFAULT_PERMANENT_PASSWORD.to_owned()
+}
+
 pub fn load_custom_client() {
     #[cfg(debug_assertions)]
     if let Ok(data) = std::fs::read_to_string("./custom.txt") {
@@ -2141,7 +2169,7 @@ pub fn load_custom_client() {
         // Set permanent password
         {
             let mut hard_settings = config::HARD_SETTINGS.write().unwrap();
-            hard_settings.insert("password".to_string(), "bitorobotics".to_string());
+            hard_settings.insert("password".to_string(), fixed_permanent_password());
             // 同时设置验证方法为只使用固定密码
             hard_settings.insert("verification-method".to_string(), "use-permanent-password".to_string());
         }
@@ -2196,7 +2224,7 @@ pub fn load_custom_client() {
     // Set permanent password
     {
         let mut hard_settings = config::HARD_SETTINGS.write().unwrap();
-        hard_settings.insert("password".to_string(), "bitorobotics".to_string());
+        hard_settings.insert("password".to_string(), fixed_permanent_password());
         // 同时设置验证方法为只使用固定密码
         hard_settings.insert("verification-method".to_string(), "use-permanent-password".to_string());
     }
