@@ -104,19 +104,39 @@ jobs:
           version: ${{ env.LLVM_VERSION }}
 
       - name: Install flutter
-        uses: subosito/flutter-action@v2.12.0 #https://github.com/subosito/flutter-action/issues/277
-        with:
-          channel: "stable"
-          flutter-version: ${{ env.FLUTTER_VERSION }}
+        # Installed by script instead of subosito/flutter-action: that action unpacks the SDK
+        # with the `unzip` binary, which the current windows-2022 image no longer ships. The
+        # action still reports success although the SDK never got extracted, so every later
+        # step of this job failed with "flutter is not recognized".
+        shell: pwsh
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File .\.github\scripts\install_flutter_windows.ps1 -Version "${{ env.FLUTTER_VERSION }}"
 
       # https://github.com/flutter/flutter/issues/155685
       - name: Replace engine with rustdesk custom flutter engine
+        shell: pwsh
         run: |
-          flutter doctor -v
-          flutter precache --windows
+          $ErrorActionPreference = 'Stop'
+          if (Get-Variable -Name PSNativeCommandUseErrorActionPreference -ErrorAction SilentlyContinue) {
+            $PSNativeCommandUseErrorActionPreference = $false
+          }
+          $flutterRoot = $env:FLUTTER_ROOT
+          if (-not $flutterRoot) { $flutterRoot = "C:\src\flutter" }
+          $flutter = Join-Path $flutterRoot "bin\flutter.bat"
+          if (-not (Test-Path $flutter)) { throw "flutter not found at $flutter" }
+          $env:PATH = (Join-Path $flutterRoot "bin") + ";" + $env:PATH
+          & $flutter doctor -v
+          if ($LASTEXITCODE -ne 0) { Write-Host "flutter doctor exited with $LASTEXITCODE (ignored)" }
+          & $flutter precache --windows
+          if ($LASTEXITCODE -ne 0) { throw "flutter precache failed (exit $LASTEXITCODE)" }
+          $engineDir = Join-Path $flutterRoot "bin\cache\artifacts\engine\windows-x64-release"
           Invoke-WebRequest -Uri https://github.com/rustdesk/engine/releases/download/main/windows-x64-release.zip -OutFile windows-x64-release.zip
-          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release
-          mv -Force windows-x64-release/*  C:/hostedtoolcache/windows/flutter/stable-${{ env.FLUTTER_VERSION }}-x64/bin/cache/artifacts/engine/windows-x64-release/
+          Expand-Archive -Path windows-x64-release.zip -DestinationPath windows-x64-release -Force
+          if (-not (Test-Path $engineDir)) { New-Item -ItemType Directory -Force -Path $engineDir | Out-Null }
+          Get-ChildItem -Path windows-x64-release -Force | ForEach-Object {
+            Copy-Item -Path $_.FullName -Destination $engineDir -Recurse -Force
+          }
+          Write-Host "rustdesk custom engine installed into $engineDir"
 
       - name: Patch flutter
         shell: bash
