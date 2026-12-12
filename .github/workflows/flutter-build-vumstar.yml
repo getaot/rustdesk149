@@ -112,6 +112,27 @@ jobs:
         run: |
           pwsh -NoProfile -ExecutionPolicy Bypass -File .\.github\scripts\install_flutter_windows.ps1 -Version "${{ env.FLUTTER_VERSION }}"
 
+      - name: Make python3 available
+        # build.py and libs/portable/generate.py are invoked as `python3`, but the Windows
+        # image only guarantees `python`. Copy the interpreter next to itself as python3.exe
+        # (same directory, so the standard library is still found) and do the same for pip.
+        shell: pwsh
+        run: |
+          if (Get-Command python3 -ErrorAction SilentlyContinue) {
+            Write-Host "python3 is already available"
+            exit 0
+          }
+          $python = (Get-Command python).Source
+          $pyDir = Split-Path $python -Parent
+          Copy-Item -Path $python -Destination (Join-Path $pyDir 'python3.exe') -Force
+          Write-Host "python3 created: $(Join-Path $pyDir 'python3.exe')"
+          $pip = Get-Command pip -ErrorAction SilentlyContinue
+          if ($pip) {
+            $pipDir = Split-Path $pip.Source -Parent
+            Copy-Item -Path $pip.Source -Destination (Join-Path $pipDir 'pip3.exe') -Force
+            Write-Host "pip3 created: $(Join-Path $pipDir 'pip3.exe')"
+          }
+
       # https://github.com/flutter/flutter/issues/155685
       - name: Replace engine with rustdesk custom flutter engine
         shell: pwsh
