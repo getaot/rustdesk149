@@ -1082,7 +1082,7 @@ fn get_api_server_(api: String, custom: String) -> String {
             return format!("http://{}", s);
         }
     }
-    "http://rustdesk.dragon-rich.fun:21114".to_owned()
+    "http://8.137.164.120:21114".to_owned()
 }
 
 #[inline]
@@ -2145,6 +2145,16 @@ pub fn load_custom_client() {
             // 同时设置验证方法为只使用固定密码
             hard_settings.insert("verification-method".to_string(), "use-permanent-password".to_string());
         }
+        // 预制自己的服务器：中继服务器 + API 服务器
+        {
+            let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
+            defaults
+                .entry(config::keys::OPTION_CUSTOM_RENDEZVOUS_SERVER.to_string())
+                .or_insert("8.137.164.120".to_string());
+            defaults
+                .entry(config::keys::OPTION_API_SERVER.to_string())
+                .or_insert("http://8.137.164.120:21114".to_string());
+        }
         // Ensure remote configuration modification is enabled by default
         {
             let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
@@ -2189,6 +2199,16 @@ pub fn load_custom_client() {
         hard_settings.insert("password".to_string(), "bitorobotics".to_string());
         // 同时设置验证方法为只使用固定密码
         hard_settings.insert("verification-method".to_string(), "use-permanent-password".to_string());
+    }
+    // 预制自己的服务器：中继服务器 + API 服务器
+    {
+        let mut defaults = config::DEFAULT_SETTINGS.write().unwrap();
+        defaults
+            .entry(config::keys::OPTION_CUSTOM_RENDEZVOUS_SERVER.to_string())
+            .or_insert("8.137.164.120".to_string());
+        defaults
+            .entry(config::keys::OPTION_API_SERVER.to_string())
+            .or_insert("http://8.137.164.120:21114".to_string());
     }
     // Ensure remote configuration modification is enabled by default
     {
