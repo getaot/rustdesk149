@@ -253,14 +253,18 @@ class ServiceNotRunningNotification extends StatelessWidget {
                 .marginOnly(bottom: 8),
             ElevatedButton.icon(
                 icon: const Icon(Icons.play_arrow),
+                // 无人值守：去掉诈骗提示弹窗，直接启动服务
+                // onPressed: () {
+                //   if (gFFI.userModel.userName.value.isEmpty &&
+                //       bind.mainGetLocalOption(key: "show-scam-warning") !=
+                //           "N") {
+                //     showScamWarning(context, serverModel);
+                //   } else {
+                //     serverModel.toggleService();
+                //   }
+                // },
                 onPressed: () {
-                  if (gFFI.userModel.userName.value.isEmpty &&
-                      bind.mainGetLocalOption(key: "show-scam-warning") !=
-                          "N") {
-                    showScamWarning(context, serverModel);
-                  } else {
-                    serverModel.toggleService();
-                  }
+                  serverModel.toggleService();
                 },
                 label: Text(translate("Start service")))
           ],
@@ -565,6 +569,29 @@ class ServerInfo extends StatelessWidget {
                           })
                     ])
             ]).marginOnly(left: 40, bottom: 15),
+            // ==========新增版本号 start ==========
+            // Version
+            Row(children: [
+              const Icon(Icons.info_outline, color: Colors.grey, size: iconSize)
+                  .marginOnly(right: iconMarginRight),
+              Text(
+                "version",
+                style: textStyleHeading,
+              )
+            ]),
+            Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+              FutureBuilder<String>(
+                future: bind.mainGetVersion(),
+                builder: (context, snapshot) {
+                  return Text(
+                    snapshot.data ?? "-",
+                    style: textStyleValue,
+                  );
+                },
+              ),
+              SizedBox.shrink()
+            ]).marginOnly(left: 39, bottom: 15),
+            // ==========新增版本号 end ==========
             ConnectionStateNotification()
           ],
         ));
@@ -609,12 +636,15 @@ class _PermissionCheckerState extends State<PermissionChecker> {
           if (!hideStopService || !serverModel.mediaOk)
             PermissionRow(
                 translate("Screen Capture"),
+                // 无人值守：去掉诈骗提示弹窗，直接开启录屏
+                // serverModel.mediaOk,
+                // !serverModel.mediaOk &&
+                //         gFFI.userModel.userName.value.isEmpty &&
+                //         bind.mainGetLocalOption(key: "show-scam-warning") != "N"
+                //     ? () => showScamWarning(context, serverModel)
+                //     : serverModel.toggleService),
                 serverModel.mediaOk,
-                !serverModel.mediaOk &&
-                        gFFI.userModel.userName.value.isEmpty &&
-                        bind.mainGetLocalOption(key: "show-scam-warning") != "N"
-                    ? () => showScamWarning(context, serverModel)
-                    : serverModel.toggleService),
+                serverModel.toggleService),
           PermissionRow(
             translate("Input Control"),
             serverModel.inputOk,

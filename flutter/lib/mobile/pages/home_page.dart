@@ -47,15 +47,17 @@ class HomePageState extends State<HomePage> {
 
   void initPages() {
     _pages.clear();
-    if (!bind.isIncomingOnly()) {
-      _pages.add(ConnectionPage(
-        appBarActions: [],
-      ));
-    }
-    if (isAndroid && !bind.isOutgoingOnly()) {
-      _chatPageTabIndex = _pages.length;
-      _pages.addAll([ChatPage(type: ChatPageType.mobileMain), ServerPage()]);
-    }
+    // 删除远程界面、聊天界面，只保留共享屏幕和设置界面
+    // if (!bind.isIncomingOnly()) {
+    //   _pages.add(ConnectionPage(
+    //     appBarActions: [],
+    //   ));
+    // }
+    // if (isAndroid && !bind.isOutgoingOnly()) {
+    //   _chatPageTabIndex = _pages.length;
+    //   _pages.addAll([ChatPage(type: ChatPageType.mobileMain), ServerPage()]);
+    // }
+    _pages.add(ServerPage());
     _pages.add(SettingsPage());
   }
 
