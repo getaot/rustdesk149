@@ -42,8 +42,15 @@ class ClickScreenCaptureService : AccessibilityService() {
 
         // Same as OneKeyLink DefaultScreenCaptureDialogLocaleRegistry built-in locales.
         private val DIALOG_LOCALES = listOf(
+            // the system MediaProjection consent dialog
             ScreenCaptureDialogLocale("录制", "立即开始"),
             ScreenCaptureDialogLocale("錄製", "立即開始"),
+            // RustDesk's own dialog: "Turning on Screen Capture will automatically start
+            // the service..." (android_service_will_start_tip) with the OK/确认 button.
+            // Without this the service start still waits for a human tap.
+            ScreenCaptureDialogLocale("录屏权限", "确认"),
+            ScreenCaptureDialogLocale("畫面錄製", "確定"),
+            ScreenCaptureDialogLocale("Turning on", "OK"),
         )
     }
 
