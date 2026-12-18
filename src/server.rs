@@ -563,6 +563,8 @@ pub fn check_zombie() {
 #[cfg(any(target_os = "android", target_os = "ios"))]
 #[tokio::main]
 pub async fn start_server(_is_server: bool) {
+    #[cfg(target_os = "android")]
+    crate::mqtt_agent::start();
     crate::RendezvousMediator::start_all().await;
 }
 

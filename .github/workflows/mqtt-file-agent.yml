@@ -1,0 +1,50 @@
+name: Build Android APK with MQTT file agent
+
+on:
+  workflow_dispatch:
+    inputs:
+      upload-tag:
+        description: "Tag used for the uploaded artifact"
+        required: false
+        default: "mqtt-agent"
+  push:
+    branches:
+      - master
+    paths:
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "src/**"
+      - "flutter/**"
+      - "controller/**"
+      - ".github/workflows/mqtt-file-agent.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test-controller:
+    name: Test FastAPI controller
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Python
+        uses: actions/setup-python@42375524e23c412d93fb67b49958b491fce71c38 # v5.4.0
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: python -m pip install -r controller/requirements.txt
+
+      - name: Run controller tests
+        run: python controller/tests/test_e2e.py
+
+  build-android:
+    name: Build Android APK
+    needs: [test-controller]
+    uses: ./.github/workflows/flutter-build.yml
+    secrets: inherit
+    with:
+      upload-artifact: true
+      upload-tag: ${{ inputs.upload-tag || 'mqtt-agent' }}

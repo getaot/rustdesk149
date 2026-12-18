@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RustDesk MQTT 文件控制器</title>
+<style>
+  :root { font-family: system-ui, sans-serif; color-scheme: light dark; }
+  body { max-width: 900px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 20px; }
+  .card { border: 1px solid rgba(128,128,128,.35); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  input, textarea, button { font: inherit; padding: 6px 10px; }
+  textarea { width: 100%; min-height: 140px; font-family: ui-monospace, monospace; }
+  #log { white-space: pre-wrap; font-family: ui-monospace, monospace; font-size: 12px; max-height: 240px; overflow: auto; }
+  .muted { opacity: .7; font-size: 13px; }
+</style>
+</head>
+<body>
+<h1>RustDesk MQTT 文件控制器</h1>
+<div class="card">
+  <div class="row">
+    <label>路径 <input id="path" value="config.xml" style="min-width:260px"></label>
+    <label>口令 <input id="token" type="password"></label>
+    <button onclick="writeFile()">写入 XML</button>
+    <button onclick="listDir()">列目录</button>
+  </div>
+  <textarea id="content" placeholder="&lt;?xml version=&quot;1.0&quot;?&gt;&lt;config/&gt;"></textarea>
+</div>
+<div class="card">
+  <div class="muted">日志</div>
+  <div id="log"></div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+function log(m) { const el = $('log'); el.textContent += new Date().toLocaleTimeString() + '  ' + m + '\n'; el.scrollTop = el.scrollHeight; }
+function body(data) { const f = new FormData(); Object.entries(data).forEach(([k,v]) => f.append(k,v)); return f; }
+async function post(url, data) {
+  const r = await fetch(url, { method: 'POST', body: body(data) });
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.detail || r.statusText);
+  return j;
+}
+async function writeFile() {
+  try {
+    const r = await post('/api/file/write', { path: $('path').value, content: $('content').value, token: $('token').value });
+    log('写入成功: ' + JSON.stringify(r));
+  } catch (e) { log('写入失败: ' + e.message); }
+}
+async function listDir() {
+  try {
+    const r = await post('/api/dir/list', { path: '', token: $('token').value });
+    log('目录: ' + JSON.stringify(r.entries));
+  } catch (e) { log('列目录失败: ' + e.message); }
+}
+</script>
+</body>
+</html>
